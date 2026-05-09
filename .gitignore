@@ -1,0 +1,11 @@
+target/
+.idea/
+.vscode/
+*.iml
+*.class
+.DS_Store
+*.log
+hs_err_pid*
+.mvn/
+mvnw
+mvnw.cmd
