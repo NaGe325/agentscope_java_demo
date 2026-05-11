@@ -1,0 +1,234 @@
+package com.example.xhs.agents;
+
+import com.example.xhs.hooks.AuditHook;
+import com.example.xhs.hooks.HumanInTheLoopHook;
+import io.agentscope.core.ReActAgent;
+import io.agentscope.core.formatter.dashscope.DashScopeChatFormatter;
+import io.agentscope.core.memory.InMemoryMemory;
+import io.agentscope.core.memory.LongTermMemory;
+import io.agentscope.core.memory.LongTermMemoryMode;
+import io.agentscope.core.model.DashScopeChatModel;
+import io.agentscope.core.plan.PlanNotebook;
+import io.agentscope.core.rag.Knowledge;
+import io.agentscope.core.rag.KnowledgeRetrievalTools;
+import io.agentscope.core.rag.RAGMode;
+import io.agentscope.core.rag.model.RetrieveConfig;
+import io.agentscope.core.tool.Toolkit;
+import io.agentscope.core.tool.mcp.McpClientWrapper;
+import java.time.Duration;
+
+/**
+ * Factory for the seven specialized agents that compose the Xiaohongshu scoring pipeline.
+ *
+ * <p>Each agent shares the same DashScope qwen-plus backbone but is differentiated by:
+ * <ul>
+ *   <li>System prompt (role)</li>
+ *   <li>Toolkit (PlanNotebook tool / RAG retrieval / MCP / structured-output)</li>
+ *   <li>Optional capability hooks (RAG, LongTermMemory, PlanNotebook)</li>
+ * </ul>
+ */
+public final class AgentFactory {
+
+    private AgentFactory() {}
+
+    // ---------- 1. Planner ----------------------------------------------------
+    public static ReActAgent createPlanner(String apiKey, PlanNotebook planNotebook) {
+        return ReActAgent.builder()
+                .name("Planner")
+                .description("规划师:把'判断小红书文案'拆解成有序子任务,写入 PlanNotebook")
+                .sysPrompt("""
+                        你是流水线规划师。收到一篇待评估的小红书文案后,你必须使用 PlanNotebook 工具
+                        创建一个包含以下 5 个子任务的执行计划(顺序固定):
+                          1. 检索相似爆款笔记
+                          2. 六维度打分
+                          3. 合规与违禁词扫描
+                          4. 优化改写
+                          5. 沉淀用户偏好
+                        计划创建完成后,直接以一句话确认: "已创建 5 步执行计划"。
+                        不要自己执行任务,只创建计划。""")
+                .model(buildModel(apiKey))
+                .toolkit(new Toolkit())
+                .planNotebook(planNotebook)
+                .enablePlan()
+                .memory(new InMemoryMemory())
+                .maxIters(4)
+                .hook(new AuditHook("Planner"))
+                .build();
+    }
+
+    // ---------- 2. Retriever (RAG) -------------------------------------------
+    public static ReActAgent createRetriever(String apiKey, Knowledge knowledge) {
+        Toolkit toolkit = new Toolkit();
+        toolkit.registerTool(new KnowledgeRetrievalTools(knowledge,
+                RetrieveConfig.builder().limit(3).scoreThreshold(0.0).build()));
+
+        return ReActAgent.builder()
+                .name("Retriever")
+                .description("检索员:从爆款笔记知识库召回最相似的 3 条,作为改写参考")
+                .sysPrompt("""
+                        你是 RAG 检索员。基于待评估文案的主题/品类,调用 retrieveKnowledge 工具
+                        从内部"小红书爆款笔记库"召回 3 条最相似的笔记。
+                        召回后,以以下格式输出:
+
+                        ## 召回参考
+                        - [v0X|品类] 标题 — 套路: ... — 赞数
+                        - [v0Y|品类] 标题 — 套路: ... — 赞数
+                        - [v0Z|品类] 标题 — 套路: ... — 赞数
+
+                        不要做评分或改写,这是后续 Agent 的工作。""")
+                .model(buildModel(apiKey))
+                .toolkit(toolkit)
+                .knowledge(knowledge)
+                .ragMode(RAGMode.AGENTIC)
+                .retrieveConfig(RetrieveConfig.builder().limit(3).build())
+                .memory(new InMemoryMemory())
+                .maxIters(4)
+                .hook(new AuditHook("Retriever"))
+                .build();
+    }
+
+    // ---------- 3. Scorer (Structured Output) --------------------------------
+    public static ReActAgent createScorer(String apiKey) {
+        return ReActAgent.builder()
+                .name("Scorer")
+                .description("评分员:6 维度打分,严格按 ScoreCard schema 输出 JSON")
+                .sysPrompt("""
+                        你是小红书爆款评分专家。基于上游传入的【原始文案】和【召回参考】,
+                        从以下 6 个维度对原始文案严格打分(每项 0-10):
+                          - titleScore  标题吸引力:数字、悬念、对比、痛点
+                          - personaScore  人设真实感:第一人称、生活细节
+                          - painPointScore  痛点共鸣:是否击中目标人群
+                          - visualScore  视觉/排版:emoji、分段、画面感
+                          - hookScore  互动钩子:结尾引导评论/收藏
+                          - complianceScore  合规性:绝对化用语/夸大宣传扣分
+                        同时给出 3-5 条具体的 suggestions 和 2-3 句的 overallComment。
+                        必须以 ScoreCard JSON 格式输出,不要写 markdown 包裹,不要写其他说明。""")
+                .model(buildModel(apiKey))
+                .toolkit(new Toolkit())
+                .memory(new InMemoryMemory())
+                .maxIters(4)
+                .hook(new AuditHook("Scorer"))
+                .build();
+    }
+
+    // ---------- 4. Compliance (MCP) ------------------------------------------
+    public static ReActAgent createCompliance(String apiKey, McpClientWrapper mcpClient, boolean autoApproveHITL) {
+        Toolkit toolkit = new Toolkit();
+        toolkit.registerMcpClient(mcpClient).block(Duration.ofSeconds(15));
+
+        return ReActAgent.builder()
+                .name("Compliance")
+                .description("合规审查员:通过 MCP 调用违禁词检查工具")
+                .sysPrompt("""
+                        你是合规审查员。必须调用 check_banned_words 工具(由 MCP server 提供),
+                        把【原始文案】的标题+正文+标签拼成一段完整文本作为 text 参数传入。
+                        拿到工具返回的 JSON 后,提炼为以下格式:
+
+                        ## 合规审查
+                        - 风险等级: <high/medium/low/none>
+                        - 命中违禁词: <逗号分隔,无则写"无">
+                        - 处置建议: <verdict 字段>
+
+                        若风险等级为 high,务必明确指出"不建议直接发布"。""")
+                .model(buildModel(apiKey))
+                .toolkit(toolkit)
+                .memory(new InMemoryMemory())
+                .maxIters(4)
+                .hook(new AuditHook("Compliance"))
+                .hook(new HumanInTheLoopHook(autoApproveHITL))
+                .build();
+    }
+
+    // ---------- 5. Rewriter --------------------------------------------------
+    public static ReActAgent createRewriter(String apiKey) {
+        return ReActAgent.builder()
+                .name("Rewriter")
+                .description("改写师:基于评分、合规、参考爆款,产出优化后的标题/正文/标签")
+                .sysPrompt("""
+                        你是小红书爆款改写师。基于上游提供的:
+                          - 原始文案
+                          - 6 维度评分(ScoreCard)
+                          - 合规审查结果(必须移除所有命中的违禁词)
+                          - RAG 召回的 3 条相似爆款(参考其套路)
+                        产出一份优化版本,严格按以下 markdown 输出:
+
+                        ## 改写后标题
+                        (一行,带 1-2 个 emoji,80 字内)
+
+                        ## 改写后正文
+                        (3-4 段,带场景细节和痛点共鸣,300-500 字)
+
+                        ## 推荐 hashtag
+                        - #xx
+                        - #xx
+                        - ...(3-6 个)
+
+                        要求:不引入任何违禁词;吸收 ScoreCard 的 suggestions;借鉴爆款套路但不要照抄。""")
+                .model(buildModel(apiKey))
+                .toolkit(new Toolkit())
+                .memory(new InMemoryMemory())
+                .maxIters(4)
+                .hook(new AuditHook("Rewriter"))
+                .build();
+    }
+
+    // ---------- 6. Memorizer (Long-term Memory) ------------------------------
+    public static ReActAgent createMemorizer(String apiKey, LongTermMemory longTermMemory) {
+        return ReActAgent.builder()
+                .name("Memorizer")
+                .description("记忆员:把本次提交的画像沉淀到 Long-term Memory")
+                .sysPrompt("""
+                        你是用户画像记忆员。基于本次提交(原始文案 + ScoreCard + 改写版本),
+                        提炼并通过 retrieve_from_memory / record_to_memory 等长期记忆工具
+                        记录以下三类标签到该用户的长期画像中:
+                          - preferred_categories: 这次涉及的品类(如 护肤/穿搭/美食)
+                          - common_style_traits: 这次文案体现的写作风格(如 第一人称/数字开头/emoji密集)
+                          - recurring_pitfalls: 这次的主要短板(如 含违禁词/缺互动钩子)
+                        最终输出一句话: "已沉淀 N 条画像标签到用户长期记忆"。""")
+                .model(buildModel(apiKey))
+                .toolkit(new Toolkit())
+                .longTermMemory(longTermMemory)
+                .longTermMemoryMode(LongTermMemoryMode.BOTH)
+                .longTermMemoryAsyncRecord(false)
+                .memory(new InMemoryMemory())
+                .maxIters(6)
+                .hook(new AuditHook("Memorizer"))
+                .build();
+    }
+
+    // ---------- 7. Reporter (Structured Output) ------------------------------
+    public static ReActAgent createReporter(String apiKey) {
+        return ReActAgent.builder()
+                .name("Reporter")
+                .description("汇报员:把所有上游产物聚合成最终 ScoreReport JSON")
+                .sysPrompt("""
+                        你是最终汇报员。把上游提供的所有信息聚合成一份完整 ScoreReport JSON,
+                        字段包括:
+                          - originalTitle  原始文案标题
+                          - scoreCard      上游产出的 6 维度评分(直接复用)
+                          - totalScore     6 项分数之和
+                          - viralProbability  totalScore*100/60 取整
+                          - complianceVerdict  合规审查的 verdict 摘要
+                          - hitBannedWords  命中违禁词列表
+                          - rewrittenTitle / rewrittenBody / recommendedTags  改写产物
+                          - referencedViralIds  RAG 召回的笔记 id 列表
+                        必须以 ScoreReport JSON 格式输出,不要写 markdown 包裹,不要写其他说明。""")
+                .model(buildModel(apiKey))
+                .toolkit(new Toolkit())
+                .memory(new InMemoryMemory())
+                .maxIters(4)
+                .hook(new AuditHook("Reporter"))
+                .build();
+    }
+
+    // ---------- model backbone -----------------------------------------------
+    private static DashScopeChatModel buildModel(String apiKey) {
+        return DashScopeChatModel.builder()
+                .apiKey(apiKey)
+                .modelName("qwen-plus")
+                .stream(true)
+                .enableThinking(false)
+                .formatter(new DashScopeChatFormatter())
+                .build();
+    }
+}

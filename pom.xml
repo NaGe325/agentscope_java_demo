@@ -9,8 +9,8 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>AgentScope Java Demo - Editorial Team</name>
-    <description>Multi-agent content creation pipeline demo using AgentScope Java</description>
+    <name>AgentScope Java Demo - Xiaohongshu Viral Scorer</name>
+    <description>Multi-agent xiaohongshu copywriting scorer demonstrating PlanNotebook, Structured Output, RAG, Long-term Memory, MCP and Hook system.</description>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
@@ -18,7 +18,11 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <agentscope.version>1.0.12</agentscope.version>
         <slf4j.version>2.0.13</slf4j.version>
-        <main.class>com.example.agentscope.demo.EditorialTeamApplication</main.class>
+        <jackson.version>2.17.2</jackson.version>
+        <!-- Pinned to AgentScope's transitive version. AgentScope's McpClientBuilder calls
+             McpJsonMapper.getDefault() which exists in 0.17.x but was removed in 0.18.x. -->
+        <mcp.version>0.17.0</mcp.version>
+        <main.class>com.example.xhs.XhsScorerApplication</main.class>
     </properties>
 
     <dependencies>
@@ -32,6 +36,36 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-simple</artifactId>
             <version>${slf4j.version}</version>
+        </dependency>
+
+        <!-- Explicit so the MCP server entry point can rely on a stable version. -->
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-core</artifactId>
+            <version>${mcp.version}</version>
+        </dependency>
+        <!-- AgentScope's transitive `mcp` already pulls this in, but we declare it for clarity.
+             Note: in 0.17.x the artifact name is mcp-json-jackson2 but the *package* inside is
+             io.modelcontextprotocol.json.jackson (no "2"). -->
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-json-jackson2</artifactId>
+            <version>${mcp.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- AgentScope's DashScopeTextEmbedding references com.alibaba.dashscope.embeddings.TextEmbedding
+             at runtime but does NOT declare the official SDK as a transitive dep, so we add it
+             explicitly. -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>dashscope-sdk-java</artifactId>
+            <version>2.22.17</version>
         </dependency>
     </dependencies>
 
