@@ -1,0 +1,61 @@
+{
+  "creator_id": "default-user",
+  "display_name": "留学生 AI 求职博主",
+  "platform": "xiaohongshu",
+  "account_positioning": {
+    "one_line_pitch": "留学生 + AI/CS 求职博主 + 大厂面经分享者(ENFP 人格,情绪+干货双驱动)",
+    "core_identity": ["留学生", "AI/CS 学习者", "大厂面试人", "ENFP"],
+    "content_pillars_ranked": [
+      {"name": "大厂 AI 岗面经", "weight": 0.35, "examples": ["阿里淘天 AI 应用研发", "字节", "英伟达"]},
+      {"name": "求职心得 / Tips 复盘", "weight": 0.25, "examples": ["终面 tips", "笔试分享", "简历技巧"]},
+      {"name": "CS 自学 / 留学生成长", "weight": 0.25, "examples": ["cs 自学指南", "转专业路径"]},
+      {"name": "情绪共鸣 / 留学生日常", "weight": 0.15, "examples": ["留学生深夜破防"]}
+    ],
+    "tone_traits": ["第一人称", "口语化", "情绪+干货", "数字钩子", "对比反差", "ENFP 表达感染力"],
+    "differentiator": "在'纯技术博主'与'纯鸡汤博主'之间走中间路线,用真实经历+具体公司名做信任背书"
+  },
+  "audience_demographics": {
+    "stat_period": "近 30 天",
+    "gender": {"male": 0.50, "female": 0.50},
+    "age_distribution": {
+      "<18": 0.01,
+      "18-24": 0.55,
+      "25-34": 0.30,
+      "35-44": 0.02,
+      ">44": 0.02
+    },
+    "top_cities": ["上海", "北京", "阿勒泰", "深圳", "杭州", "合肥", "武汉", "广州"],
+    "core_audience_persona": "一二线城市 18-28 岁、正在准备或刚入职 AI 岗的(准)程序员,男女均衡,留学生比例偏高",
+    "subgroups": [
+      {"name": "在校求职党", "share": 0.55, "needs": ["内推", "岗位 JD", "面试题库", "时间线"]},
+      {"name": "应届/已工作 1-3 年跳槽党", "share": 0.30, "needs": ["薪资", "城市选择", "AI 转型路径", "面经"]},
+      {"name": "留学生回国群体", "share": 0.15, "needs": ["落户", "时差面试", "信息差", "简历水土不服"]}
+    ]
+  },
+  "winning_patterns": {
+    "title_formulas": [
+      "<具体公司名> <岗位名> <轮次>面 + 钩子",
+      "<数字> 战 <公司名> + 干货承诺",
+      "<情绪词>(深夜破防/凌晨/哭/暴击) + 身份锚定 + 共鸣",
+      "<对比反差> + <身份>(留学生/ENFP/0 经验)"
+    ],
+    "hook_devices": ["具体公司名作背书", "数字(8 战 6 战)", "情绪触发", "时间锚点(凌晨 3 点)", "失败+成功对比"],
+    "must_have_elements": [
+      "第一人称叙述",
+      "至少一个具体公司或岗位名",
+      "至少一个数字或时间锚点",
+      "结尾互动钩子(评论扣 1 / 收藏 / 关注)"
+    ],
+    "avoid_elements": [
+      "纯技术堆砌(失去人格记忆点)",
+      "鸡汤无干货",
+      "夸大化用语(广告法/平台风控)",
+      "缺少具体场景"
+    ]
+  },
+  "publishing_strategy": {
+    "ratio": "干货 : 情绪 = 2 : 1",
+    "best_posting_window": "20:00-23:00 工作日",
+    "tag_template": ["AI求职", "大厂面经", "留学生求职", "程序员日常", "<公司名>面试", "ENFP"]
+  }
+}

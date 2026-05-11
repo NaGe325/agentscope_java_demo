@@ -1,4 +1,4 @@
-package com.example.xhs.mcp;
+package com.example.xhs.extensions.mcp;
 
 import io.agentscope.core.tool.mcp.McpClientBuilder;
 import io.agentscope.core.tool.mcp.McpClientWrapper;
@@ -11,8 +11,7 @@ import java.util.Map;
  * {@link McpClientWrapper} bound to it.
  *
  * <p>The classpath of the parent JVM is reused for the child, so this works both in
- * {@code mvn exec:java} (classpath = mvn-managed) and {@code java -jar fatjar} (classpath = the
- * shaded jar itself).
+ * {@code mvn exec:java} and {@code java -jar fatjar}.
  */
 public final class ComplianceMcpClient {
 
@@ -32,7 +31,6 @@ public final class ComplianceMcpClient {
                 .initializationTimeout(Duration.ofSeconds(15))
                 .buildSync();
 
-        // Eager init so connection errors surface here, not deep inside the agent loop.
         client.initialize().block(Duration.ofSeconds(20));
         System.out.println("🔌 MCP server 已就绪: xhs-compliance (子进程)");
         return client;

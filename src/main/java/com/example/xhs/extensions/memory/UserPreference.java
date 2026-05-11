@@ -1,13 +1,15 @@
-package com.example.xhs.model;
+package com.example.xhs.extensions.memory;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Persisted long-term knowledge about a single user, built up across sessions.
+ * Persisted long-term knowledge about a single user/creator, built up across sessions.
  *
- * <p>Stored as JSON by {@code FileBasedLongTermMemory}.
+ * <p>Stored as JSON by {@link FileBasedLongTermMemory}. Conceptually different from
+ * {@code CreatorProfile}: that one is the <em>static</em>, editorially-curated identity;
+ * this one is <em>derived</em> from runtime submissions.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class UserPreference {

@@ -1,4 +1,4 @@
-package com.example.xhs.mcp;
+package com.example.xhs.extensions.mcp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,10 +20,8 @@ import java.util.concurrent.CountDownLatch;
  * Standalone Java process that exposes a single MCP tool over stdio:
  * {@code check_banned_words(text) -> {hits: [...], risk_level: "...", verdict: "..."}}.
  *
- * <p>This is an actual cross-process MCP server — the main {@code XhsScorerApplication}
+ * <p>This is an actual cross-process MCP server — the main application
  * spawns it as a child process via {@code McpClientBuilder.stdioTransport("java", ...)}.
- * It demonstrates how AgentScope agents can plug into any MCP server (third-party or
- * homegrown) without bespoke integration code.
  *
  * <p><strong>stdout is the MCP protocol channel.</strong> Never write to {@code System.out};
  * all diagnostics go to {@code System.err}.
@@ -71,8 +69,6 @@ public class ComplianceMcpServer {
 
         System.err.println("[compliance-mcp] server ready, 等待 MCP 客户端连接...");
 
-        // Keep the JVM alive until parent closes our stdin (StdioServerTransportProvider
-        // handles the protocol loop on background threads).
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             System.err.println("[compliance-mcp] shutting down");
             server.closeGracefully();

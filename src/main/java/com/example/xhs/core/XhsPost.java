@@ -1,9 +1,12 @@
-package com.example.xhs.model;
+package com.example.xhs.core;
 
 import java.util.List;
 
 /**
  * Raw user-submitted Xiaohongshu (Little Red Book) post awaiting evaluation.
+ *
+ * <p>Lives in {@code core} because both the {@code scoring} extension (which consumes posts)
+ * and the {@code generation} extension (which produces them) depend on the same shape.
  */
 public record XhsPost(String title, String body, List<String> tags) {
 

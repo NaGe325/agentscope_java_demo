@@ -1,4 +1,4 @@
-package com.example.xhs.hooks;
+package com.example.xhs.extensions.hooks;
 
 import io.agentscope.core.hook.Hook;
 import io.agentscope.core.hook.HookEvent;

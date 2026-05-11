@@ -1,4 +1,4 @@
-package com.example.xhs.hooks;
+package com.example.xhs.extensions.hooks;
 
 import io.agentscope.core.hook.Hook;
 import io.agentscope.core.hook.HookEvent;
@@ -13,8 +13,8 @@ import reactor.core.publisher.Mono;
 /**
  * Lightweight per-agent tracer printed to stdout for the demo.
  *
- * <p>In production you would replace the println calls with OpenTelemetry spans
- * — the {@link Hook} contract is the same; this hook just chooses the cheapest sink.
+ * <p>In production you would replace the println calls with OpenTelemetry spans —
+ * the {@link Hook} contract is the same; this hook just chooses the cheapest sink.
  */
 public class AuditHook implements Hook {
 

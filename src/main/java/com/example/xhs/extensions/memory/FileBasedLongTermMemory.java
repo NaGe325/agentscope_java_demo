@@ -1,12 +1,11 @@
-package com.example.xhs.memory;
+package com.example.xhs.extensions.memory;
 
-import com.example.xhs.model.UserPreference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import io.agentscope.core.memory.LongTermMemory;
+import io.agentscope.core.message.ContentBlock;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.TextBlock;
-import io.agentscope.core.message.ContentBlock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,18 +15,9 @@ import reactor.core.publisher.Mono;
  * Local-disk implementation of {@link LongTermMemory}, persisting per-user preferences
  * as a JSON file.
  *
- * <p>Why this exists: {@code LongTermMemory} is an interface; the bundled implementations
- * (Bailian / Mem0 / ReMe) all require external services. For a self-contained demo
- * we need something that survives across JVM restarts but needs no infrastructure.
- *
- * <p>Contract:
- * <ul>
- *   <li>{@code record(messages)} appends a one-line synopsis (the last user/assistant
- *       message text) to the user's history. The Memorizer agent is what decides what
- *       to write — we just persist whatever it sends us.</li>
- *   <li>{@code retrieve(query)} returns the cumulative {@link UserPreference#summarize()},
- *       which the agent injects into its system prompt.</li>
- * </ul>
+ * <p>Why this exists: the bundled implementations (Bailian / Mem0 / ReMe) all require
+ * external services. For a self-contained demo we need something that survives across
+ * JVM restarts but needs no infrastructure.
  */
 public class FileBasedLongTermMemory implements LongTermMemory {
 
@@ -71,7 +61,7 @@ public class FileBasedLongTermMemory implements LongTermMemory {
         });
     }
 
-    /** Hook used by Memorizer agent to merge in agent-derived insights (categories, traits, pitfalls). */
+    /** Merge agent-derived insights (categories, traits, pitfalls) into the on-disk profile. */
     public synchronized void mergePreference(UserPreference incoming) throws IOException {
         UserPreference existing = loadOrInit();
         if (incoming.preferredCategories != null) {

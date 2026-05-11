@@ -1,0 +1,68 @@
+[
+  {
+    "id": "own01",
+    "title": "阿里淘天AI应用研发工程师 二面面经",
+    "publish_date": "2026-04-02",
+    "category": "大厂面经",
+    "excerpt": "二面挂了三天后我重新复盘了整场面试,把被问崩的几个细节拆出来。",
+    "likes": 411,
+    "comments": 41,
+    "views": 10000,
+    "patterns": ["具体公司+岗位", "轮次明确", "失败复盘", "干货拆解"]
+  },
+  {
+    "id": "own02",
+    "title": "八战字节,六战英伟达",
+    "publish_date": "2026-03-24",
+    "category": "大厂面经",
+    "excerpt": "几个月里我把同一家公司的不同岗位刷了一遍,trade-off 多到我都不知道该选哪一个。",
+    "likes": 286,
+    "comments": 76,
+    "views": 10000,
+    "patterns": ["数字钩子", "重复挑战", "好奇心驱动", "情绪+干货"]
+  },
+  {
+    "id": "own03",
+    "title": "留学生深夜破防",
+    "publish_date": "2025-11-19",
+    "category": "情绪共鸣",
+    "excerpt": "凌晨两点关掉视频会议,真的太想哭了。留学生这条路没人告诉过我会这么累。",
+    "likes": 236,
+    "comments": 65,
+    "views": 9463,
+    "patterns": ["时间锚点", "情绪暴击", "身份锚定", "高互动"]
+  },
+  {
+    "id": "own04",
+    "title": "终面的一些心得tips",
+    "publish_date": "2026-04-23",
+    "category": "求职tips",
+    "excerpt": "面到第 N 次终面后我才悟出来的几条原则,每一条都是踩坑换来的。",
+    "likes": 604,
+    "comments": 16,
+    "views": 9405,
+    "patterns": ["数字承诺", "踩坑背书", "实用清单", "收藏向"]
+  },
+  {
+    "id": "own05",
+    "title": "阿里淘天ai应用研发工程师笔试分享",
+    "publish_date": "2026-03-31",
+    "category": "求职tips",
+    "excerpt": "三道 coding + 多选 + 一道提示词工程,把我拿到的题型和解题思路都列在这里。",
+    "likes": 162,
+    "comments": 22,
+    "views": 7351,
+    "patterns": ["具体公司+岗位", "结构化清单", "干货拆解"]
+  },
+  {
+    "id": "own06",
+    "title": "cs自学指南分享",
+    "publish_date": "2025-11-23",
+    "category": "CS自学",
+    "excerpt": "我自己摸索出的从 0 到拿大厂 offer 的完整路径,踩了不少坑,给后来人。",
+    "likes": 386,
+    "comments": 11,
+    "views": 7193,
+    "patterns": ["路径图", "踩坑背书", "长尾收藏", "适合新手"]
+  }
+]

@@ -1,4 +1,4 @@
-package com.example.xhs.rag;
+package com.example.xhs.extensions.rag;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,20 +15,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Builds an in-memory RAG knowledge base from {@code viral_notes.json}.
+ * Second, creator-scoped RAG store — indexes the <em>creator's own</em> past posts
+ * from {@code resources/creator/creator_past_posts.json}.
  *
- * <p>Each note becomes one {@link Document} whose embedding is computed via
- * DashScope {@code text-embedding-v3}. Lookup is exact-cosine in {@link InMemoryStore}.
- *
- * <p>The Retriever agent then queries this knowledge base via
- * {@code KnowledgeRetrievalTools} (registered as a tool, ReAct-callable) — that's
- * where "RAG" surfaces in the demo.
+ * <p>Why a separate store? Mixing the creator's own posts into the generic viral
+ * corpus would let the Retriever return posts the creator already wrote (low value
+ * for "fresh inspiration"). Keeping them separated lets the Scorer reason about
+ * style continuity while the Generator/Retriever still surface fresh hits from
+ * the broader corpus.
  */
-public final class ViralNotesKnowledgeBase {
+public final class CreatorPostsKnowledgeBase {
 
     public static final int EMBEDDING_DIM = 1024;
+    private static final String RESOURCE = "/creator/creator_past_posts.json";
 
-    private ViralNotesKnowledgeBase() {}
+    private CreatorPostsKnowledgeBase() {}
 
     public static Knowledge build(String dashScopeApiKey) {
         DashScopeTextEmbedding embedding = DashScopeTextEmbedding.builder()
@@ -47,16 +48,14 @@ public final class ViralNotesKnowledgeBase {
                 .build();
 
         List<Document> docs = loadDocuments();
-        // Block on indexing — we want this to be ready before any retrieval call.
         knowledge.addDocuments(docs).block(Duration.ofMinutes(2));
-        System.out.println("📚 RAG 知识库就绪: 已索引 " + docs.size() + " 篇爆款笔记");
+        System.out.println("📒 RAG[博主历史] 就绪: 已索引 " + docs.size() + " 篇博主历史笔记");
         return knowledge;
     }
 
     private static List<Document> loadDocuments() {
-        try (InputStream in = ViralNotesKnowledgeBase.class
-                .getResourceAsStream("/viral_notes.json")) {
-            if (in == null) throw new IllegalStateException("viral_notes.json 不在 classpath 上");
+        try (InputStream in = CreatorPostsKnowledgeBase.class.getResourceAsStream(RESOURCE)) {
+            if (in == null) throw new IllegalStateException(RESOURCE + " 不在 classpath 上");
             JsonNode root = new ObjectMapper().readTree(in);
             List<Document> docs = new ArrayList<>();
             for (JsonNode n : root) {
@@ -64,21 +63,19 @@ public final class ViralNotesKnowledgeBase {
                 String category = n.path("category").asText();
                 String title = n.path("title").asText();
                 String excerpt = n.path("excerpt").asText();
+                String publishDate = n.path("publish_date").asText();
                 int likes = n.path("likes").asInt();
+                int comments = n.path("comments").asInt();
+                int views = n.path("views").asInt();
 
-                StringBuilder tagBuf = new StringBuilder();
-                for (JsonNode t : n.withArray("tags")) {
-                    if (tagBuf.length() > 0) tagBuf.append(' ');
-                    tagBuf.append('#').append(t.asText());
-                }
                 StringBuilder patBuf = new StringBuilder();
                 for (JsonNode p : n.withArray("patterns")) {
                     if (patBuf.length() > 0) patBuf.append('、');
                     patBuf.append(p.asText());
                 }
 
-                String text = "[%s|%s] %s | %s | 套路: %s | %d赞"
-                        .formatted(id, category, title, excerpt, patBuf, likes);
+                String text = "[%s|%s|%s] %s | %s | 套路: %s | %d赞 %d评 %d看"
+                        .formatted(id, category, publishDate, title, excerpt, patBuf, likes, comments, views);
 
                 DocumentMetadata meta = DocumentMetadata.builder()
                         .content(TextBlock.builder().text(text).build())
@@ -86,15 +83,18 @@ public final class ViralNotesKnowledgeBase {
                         .chunkId(id + "#0")
                         .addPayload("category", category)
                         .addPayload("title", title)
+                        .addPayload("publish_date", publishDate)
                         .addPayload("likes", likes)
-                        .addPayload("tags", tagBuf.toString())
+                        .addPayload("comments", comments)
+                        .addPayload("views", views)
                         .addPayload("patterns", patBuf.toString())
+                        .addPayload("source", "creator_history")
                         .build();
                 docs.add(new Document(meta));
             }
             return docs;
         } catch (Exception e) {
-            throw new RuntimeException("加载 viral_notes.json 失败: " + e.getMessage(), e);
+            throw new RuntimeException("加载 creator_past_posts.json 失败: " + e.getMessage(), e);
         }
     }
 }

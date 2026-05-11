@@ -22,7 +22,7 @@
         <!-- Pinned to AgentScope's transitive version. AgentScope's McpClientBuilder calls
              McpJsonMapper.getDefault() which exists in 0.17.x but was removed in 0.18.x. -->
         <mcp.version>0.17.0</mcp.version>
-        <main.class>com.example.xhs.XhsScorerApplication</main.class>
+        <main.class>com.example.xhs.app.XhsScorerApplication</main.class>
     </properties>
 
     <dependencies>

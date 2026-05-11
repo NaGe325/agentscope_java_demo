@@ -1,7 +1,8 @@
-package com.example.xhs.model;
+package com.example.xhs.extensions.scoring;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+import java.util.List;
 
 /**
  * Structured-output target for the Scorer agent.
@@ -9,6 +10,9 @@ import com.fasterxml.jackson.annotation.JsonPropertyDescription;
  * <p>AgentScope's {@code StructuredOutputCapableAgent} reads JSON-Schema-style hints
  * from {@link JsonPropertyDescription} annotations to coerce the LLM into producing
  * a JSON object matching this shape.
+ *
+ * <p><b>7 dimensions, 0-10 each, total 70.</b> The new {@code personaFitScore} measures
+ * fit with the loaded {@code CreatorProfile} (positioning, audience, winning patterns).
  */
 public class ScoreCard {
 
@@ -37,18 +41,24 @@ public class ScoreCard {
     public int complianceScore;
 
     @JsonProperty(required = true)
+    @JsonPropertyDescription("博主调性契合度评分,0-10。基于 CreatorProfile:是否命中博主的内容支柱、"
+            + "核心受众痛点、过往爆款套路;是否违反'必须避免'清单。")
+    public int personaFitScore;
+
+    @JsonProperty(required = true)
     @JsonPropertyDescription("3-5 条具体可执行的改进建议(中文)")
-    public java.util.List<String> suggestions;
+    public List<String> suggestions;
 
     @JsonProperty(required = true)
     @JsonPropertyDescription("综合评语,2-3 句话总结这篇文案的最大优点和短板")
     public String overallComment;
 
     public int totalScore() {
-        return titleScore + personaScore + painPointScore + visualScore + hookScore + complianceScore;
+        return titleScore + personaScore + painPointScore + visualScore + hookScore
+                + complianceScore + personaFitScore;
     }
 
     public int viralProbability() {
-        return Math.min(100, totalScore() * 100 / 60);
+        return Math.min(100, totalScore() * 100 / 70);
     }
 }
